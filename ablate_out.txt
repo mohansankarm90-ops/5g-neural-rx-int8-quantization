@@ -1,0 +1,19 @@
+BASELINE LS-nn shift 0.363 CI [0.325, 0.396]
+=== inputs ===
+edits: {'w': 0, 'a': 0, 'in': 4, 'skip': 0}
+loads OK | max|abl-INT8|=1.098 | mean|abl-FP32|=0.2335 vs mean|INT8-FP32|=0.2297
+effect check seed1000 @-6.5: FP32 302 (expect 302) INT8 549 (baseline 553) -> ok
+  SNR  -6.75: n=  1000 FP32  489 BLER 0.4890 | INT8  723 BLER 0.7230
+  SNR  -6.50: n=  1000 FP32  313 BLER 0.3130 | INT8  557 BLER 0.5570
+  SNR  -6.25: n=  2000 FP32  321 BLER 0.1605 | INT8  724 BLER 0.3620
+  SNR  -6.00: n=  4000 FP32  345 BLER 0.0862 | INT8  833 BLER 0.2082
+  SNR  -5.75: n=  9000 FP32  323 BLER 0.0359 | INT8  995 BLER 0.1106
+  SNR  -5.50: n= 15000 FP32  188 BLER 0.0125 | INT8  775 BLER 0.0517
+inputs: shift 0.343 CI [0.302, 0.377] drop vs baseline +0.020 dB
+=== state_init ===
+edits: {'w': 6, 'a': 4, 'in': 0, 'skip': 0}
+loads OK | max|abl-INT8|=29.65 | mean|abl-FP32|=3.874 vs mean|INT8-FP32|=0.2335
+effect check seed1000 @-6.5: FP32 302 (expect 302) INT8 1000 (baseline 553) -> ok
+  SNR  -6.75: n=  1000 FP32  489 BLER 0.4890 | INT8 1000 BLER 1.0000
+  SNR  -6.50: n=  1000 FP32  313 BLER 0.3130 | INT8  999 BLER 0.9990
+  SNR  -6.25: n=  2000 FP32  321 BLER 0.1605 | INT8 2000 BLER 1.0000

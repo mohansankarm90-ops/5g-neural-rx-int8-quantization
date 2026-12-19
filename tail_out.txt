@@ -1,0 +1,4 @@
+SNR  -5.50: n= 15000 | FP32  188 BLER 0.0125 | INT8  815 BLER 0.0543
+
+Point: FP32 -6.060 dB | INT8 -5.697 dB | shift 0.363 dB
+Shift 95% binomial bootstrap: [0.325, 0.396] dB, half-width 0.036 dB, valid resamples 2000/2000

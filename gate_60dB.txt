@@ -1,0 +1,4 @@
+60 dB gate (N=200 blocks, 153600 coded bits per precision):
+  FP32: 268 bit errors, 0 block errors
+  INT8: 595 bit errors, 0 block errors
+  INT8/FP32 bit-error ratio: 2.22

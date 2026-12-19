@@ -1,0 +1,2 @@
+=== SUMMARY (LS-nn, 10% BLER shift, paired seeds; drop>0 = stage's float restore reduces penalty) ===
+baseline         shift 0.363 dB  CI [0.325, 0.396]  drop +0.000 dB  resamples 2000

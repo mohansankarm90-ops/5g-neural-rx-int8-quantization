@@ -1,0 +1,8 @@
+LS nn            SNR  -8.0: FP32 2959/3000  INT8 2993/3000
+LS nn            SNR  -7.0: FP32 1915/3000  INT8 2510/3000
+LS nn            SNR  -6.0: FP32  228/3000  INT8  667/3000
+LS nn            SNR  -5.0: FP32    1/3000  INT8   22/3000
+LS nn            SNR  -4.0: FP32    0/3000  INT8    0/3000
+LS nn            SNR  -3.0: FP32    0/3000  INT8    0/3000
+
+Wrote estimator_lsnn_3000.csv

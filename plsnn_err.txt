@@ -1,0 +1,32 @@
+Traceback (most recent call last):
+  File "C:\Users\mohan\qrepro\precision_run_lsnn.py", line 112, in <module>
+    r = run_point(snr, "LS nn", seed)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mohan\qrepro\precision_run_lsnn.py", line 97, in run_point
+    uh = to_np(dec(torch.tensor(np.stack(out), dtype=torch.float32)))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mohan\.venv\Lib\site-packages\sionna\phy\block.py", line 86, in __call__
+    return super().__call__(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mohan\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mohan\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mohan\.venv\Lib\site-packages\sionna\phy\block.py", line 90, in forward
+    return self.call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mohan\.venv\Lib\site-packages\sionna\phy\fec\ldpc\decoding.py", line 1677, in call
+    output = super().call(llr_5g, num_iter=num_iter, msg_v2c=msg_v2c)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mohan\.venv\Lib\site-packages\sionna\phy\fec\ldpc\decoding.py", line 892, in call
+    msg_v2c, msg_c2v, x_hat = self._bp_iter(
+                              ^^^^^^^^^^^^^^
+  File "C:\Users\mohan\.venv\Lib\site-packages\sionna\phy\fec\ldpc\decoding.py", line 777, in _bp_iter
+    msg_vn_out, x_hat = self._vn_update(msg_vn, vn_mask, llr_ch, self._llr_max)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mohan\.venv\Lib\site-packages\sionna\phy\fec\ldpc\decoding.py", line 946, in vn_update_sum
+    def vn_update_sum(
+    
+KeyboardInterrupt

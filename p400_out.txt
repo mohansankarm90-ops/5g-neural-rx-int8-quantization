@@ -1,0 +1,6 @@
+=== STEP 0: REGRESSION (must match verified seed-1000 point) ===
+FP32 42 (expect 42), INT8 142 (expect 142) -> PASS
+
+=== STEP 1: ADAPTIVE SAMPLING, paired blocks, stop at 100 errors per precision ===
+SNR  -7.00: n=  3000 | FP32  592 err BLER 0.1973 [0.1835,0.2120] | INT8 1269 err BLER 0.4230 [0.4054,0.4408]
+SNR  -6.75: n=  4000 | FP32  435 err BLER 0.1087 [0.0995,0.1188] | INT8 1135 err BLER 0.2838 [0.2700,0.2979]

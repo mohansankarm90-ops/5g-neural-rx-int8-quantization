@@ -1,0 +1,43 @@
+
+========================================================================
+0. ENVIRONMENT
+========================================================================
+python 3.11.9 | sionna 2.2.1 | onnxruntime 1.32.0 | torch 2.15.0+cpu
+CPU: Intel64 Family 6 Model 186 Stepping 2, GenuineIntel | logical cores: 12
+LS lin_time_avg estimator available: True
+
+========================================================================
+1. CPU LATENCY, LOCAL MACHINE (single slot, batch 1, 1 thread, 1000 timed runs)
+========================================================================
+FP32: median 5.518 ms | IQR 0.190 ms (p25 5.435, p75 5.625) | p95 5.917 | p99 6.274 | mean 5.560 +/- 0.188 ms
+INT8: median 4.973 ms | IQR 0.167 ms (p25 4.905, p75 5.072) | p95 5.346 | p99 5.772 | mean 5.017 +/- 0.193 ms
+
+========================================================================
+2. LS-INTERPOLATED CHANNEL (lin_time_avg), N=200 blocks per SNR
+========================================================================
+   SNR | FP32 NeuralRx | INT8 NeuralRx | LS+LMMSE native (160-bit TB)
+  -8.0 |        0.9750 |        1.0000 |                       0.9350
+  -6.0 |        0.0650 |        0.1850 |                       0.0050
+  -3.0 |        0.0000 |        0.0000 |                       0.0000
+   0.0 |        0.0000 |        0.0000 |                       0.0000
+   3.0 |        0.0000 |        0.0000 |                       0.0000
+   6.0 |        0.0000 |        0.0000 |                       0.0000
+Note: NeuralRx uses the hand-built (192,768) link; the native column uses the transmitter's
+      own TB (160 info, 864 coded). Different codes: compare trends, not absolute values.
+
+========================================================================
+3. 10% BLER CROSSINGS FROM bler_waterfall_1000.csv (log-interpolated)
+========================================================================
+FP32 crossing: -6.763 dB  (bracket (-7.0, -6.5))
+INT8 crossing: -6.364 dB  (bracket (-6.5, -6.0))
+Shift INT8 minus FP32: 0.399 dB  (interpolated on the 0.5 dB grid)
+
+========================================================================
+4. ARTIFACTS: sizes and SHA-256
+========================================================================
+neural_rx.onnx: 663830 bytes  sha256 773b92a35a8a86903915bc0bbba2ce0b0ffe35d8c5839b64af8a8391dbac633c
+neural_rx_static_int8_fixed.onnx: 400704 bytes  sha256 c96f333388954cf086ddbc666c99135fe13244f53f9e66f0948507f2155459a4
+bler_waterfall_1000.csv: 876 bytes  sha256 11c25853771f11fca8f698c076dab8ceeb8a23229f3159cc5963815f114c6900
+uncoded_ber_92160.csv: 585 bytes  sha256 6f3f3e75ed9fb5b1838698feb752ce78337bf30e75941b9f703499de9c7c266b
+ieee_5g_neural_rx_ber_bler.png: 428662 bytes  sha256 1b3d7fe19bfcd3d5f464944c082c067fd2301af90ee1c9d1cb6b021ea2854a0c
+INT8 model is 39.6% smaller (648.3 KiB -> 391.3 KiB)

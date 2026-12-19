@@ -1,0 +1,6 @@
+=== SUMMARY (LS-nn, 10% BLER shift; drop>0 = restoring this stage to float lowers the penalty) ===
+baseline         shift 0.363 dB  CI [0.325, 0.396]  drop +0.000 dB  resamples 2000
+inputs           shift 0.343 dB  CI [0.302, 0.377]  drop +0.020 dB  resamples 2000
+state_init       shift 0.329 dB  CI [0.286, 0.362]  drop +0.034 dB  resamples 2000
+cgnn_it          shift 0.337 dB  CI [0.297, 0.371]  drop +0.026 dB  resamples 2000
+cgnn_it_1        shift 0.353 dB  CI [0.314, 0.387]  drop +0.009 dB  resamples 2000

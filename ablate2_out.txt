@@ -1,0 +1,36 @@
+BASELINE shift 0.363 CI [0.325, 0.396]
+state_init: nodes=4 relu=1 w=6 | mean|abl-FP32|=0.2311 | seed1000 INT8=528 (base 553) -> PASS
+  SNR  -6.75: n=  1000 FP32  489 | INT8  721 BLER 0.7210
+  SNR  -6.50: n=  1000 FP32  313 | INT8  533 BLER 0.5330
+  SNR  -6.25: n=  2000 FP32  321 | INT8  661 BLER 0.3305
+  SNR  -6.00: n=  4000 FP32  345 | INT8  803 BLER 0.2008
+  SNR  -5.75: n=  9000 FP32  323 | INT8  957 BLER 0.1063
+  SNR  -5.50: n= 15000 FP32  188 | INT8  721 BLER 0.0481
+state_init: shift 0.329 CI [0.286, 0.362] drop vs baseline +0.034 dB
+cgnn_it: nodes=8 relu=3 w=11 | mean|abl-FP32|=0.2320 | seed1000 INT8=539 (base 553) -> PASS
+  SNR  -6.75: n=  1000 FP32  489 | INT8  721 BLER 0.7210
+  SNR  -6.50: n=  1000 FP32  313 | INT8  551 BLER 0.5510
+  SNR  -6.25: n=  2000 FP32  321 | INT8  712 BLER 0.3560
+  SNR  -6.00: n=  4000 FP32  345 | INT8  828 BLER 0.2070
+  SNR  -5.75: n=  9000 FP32  323 | INT8  979 BLER 0.1088
+  SNR  -5.50: n= 15000 FP32  188 | INT8  748 BLER 0.0499
+cgnn_it: shift 0.337 CI [0.297, 0.371] drop vs baseline +0.026 dB
+cgnn_it_1: nodes=8 relu=3 w=11 | mean|abl-FP32|=0.2304 | seed1000 INT8=543 (base 553) -> PASS
+  SNR  -6.75: n=  1000 FP32  489 | INT8  746 BLER 0.7460
+  SNR  -6.50: n=  1000 FP32  313 | INT8  563 BLER 0.5630
+  SNR  -6.25: n=  2000 FP32  321 | INT8  719 BLER 0.3595
+  SNR  -6.00: n=  4000 FP32  345 | INT8  859 BLER 0.2147
+  SNR  -5.75: n=  9000 FP32  323 | INT8 1032 BLER 0.1147
+  SNR  -5.50: n= 15000 FP32  188 | INT8  787 BLER 0.0525
+cgnn_it_1: shift 0.353 CI [0.314, 0.387] drop vs baseline +0.009 dB
+readout_ch_est: nodes=2 relu=1 w=2 | mean|abl-FP32|=0.2297 | seed1000 INT8=553 (base 553) -> FAIL
+readout_ch_est: GATE FAILED, not reported
+readout_ll_rs: nodes=2 relu=1 w=2 | mean|abl-FP32|=0.2297 | seed1000 INT8=553 (base 553) -> FAIL
+readout_ll_rs: GATE FAILED, not reported
+=== SUMMARY (LS-nn, 10% BLER shift; drop>0 = restoring this stage to float lowers the penalty) ===
+baseline         shift 0.363 dB  CI [0.325, 0.396]  drop +0.000 dB  resamples 2000
+inputs           shift 0.343 dB  CI [0.302, 0.377]  drop +0.020 dB  resamples 2000
+state_init       shift 0.329 dB  CI [0.286, 0.362]  drop +0.034 dB  resamples 2000
+cgnn_it          shift 0.337 dB  CI [0.297, 0.371]  drop +0.026 dB  resamples 2000
+cgnn_it_1        shift 0.353 dB  CI [0.314, 0.387]  drop +0.009 dB  resamples 2000
+ALL DONE

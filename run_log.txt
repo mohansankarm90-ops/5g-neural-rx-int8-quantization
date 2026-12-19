@@ -1,0 +1,15 @@
+python 3.11.9 | sionna 2.2.1 | onnxruntime 1.32.0 | torch 2.15.0+cpu
+seeds: eval=1000 gate=1001 calibration=99
+DMRS symbols (from pattern): [2, 6, 9] | DMRS subcarriers (model input): [0, 2, 4, 6, 8, 10]
+active data REs: 384 (first 384 of 432 non-pilot REs, symbol-major)
+elapsed: 210.2 s
+sha256 neural_rx.onnx: 773b92a35a8a86903915bc0bbba2ce0b0ffe35d8c5839b64af8a8391dbac633c
+size   neural_rx.onnx: 663830 bytes
+sha256 neural_rx_static_int8_fixed.onnx: c96f333388954cf086ddbc666c99135fe13244f53f9e66f0948507f2155459a4
+size   neural_rx_static_int8_fixed.onnx: 400704 bytes
+sha256 bler_waterfall_1000.csv: 11c25853771f11fca8f698c076dab8ceeb8a23229f3159cc5963815f114c6900
+size   bler_waterfall_1000.csv: 876 bytes
+sha256 uncoded_ber_92160.csv: 6f3f3e75ed9fb5b1838698feb752ce78337bf30e75941b9f703499de9c7c266b
+size   uncoded_ber_92160.csv: 585 bytes
+sha256 gate_60dB.txt: 3bea3632a6759dbcee4747c1f6f6a9794dff0148af8219eea612a72f9a66f042
+size   gate_60dB.txt: 176 bytes

@@ -1,0 +1,15 @@
+=== STEP 0: REGRESSION (must match verified seed-1000 point) ===
+FP32 42 (expect 42), INT8 142 (expect 142) -> PASS
+
+=== STEP 1: ADAPTIVE SAMPLING, paired blocks, stop at 100 errors per precision ===
+SNR  -6.75: n=  4000 | FP32  435 err BLER 0.1087 [0.0995,0.1188] | INT8 1135 err BLER 0.2838 [0.2700,0.2979]
+SNR  -6.50: n=  8000 | FP32  409 err BLER 0.0511 [0.0465,0.0562] | INT8 1214 err BLER 0.1517 [0.1441,0.1598]
+SNR  -6.25: n= 20000 | FP32  407 err BLER 0.0204 [0.0185,0.0224] | INT8 1455 err BLER 0.0727 [0.0692,0.0764]
+SNR  -6.00: n= 25000 | FP32  186 err BLER 0.0074 [0.0064,0.0086] | INT8  794 err BLER 0.0318 [0.0297,0.0340]
+
+=== STEP 2: 10% CROSSINGS AND SHIFT, parametric bootstrap ===
+Point estimates: FP32 -6.722 dB | INT8 -6.358 dB | shift 0.364 dB
+Shift 95% bootstrap interval: [0.337, 0.390] dB, half-width 0.027 dB
+FP32 crossing 95%: [-6.746, -6.699] dB
+INT8 crossing 95%: [-6.371, -6.346] dB
+Precision target (half-width <= 0.03 dB): MET
