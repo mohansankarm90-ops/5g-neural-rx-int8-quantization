@@ -49,38 +49,37 @@ This repository measures that trade-off carefully: **how much extra signal-to-no
 
 ## Visual Overview (Plots, Flowcharts &amp; Mind Maps)
 
+## Visual Overview (Plots, Flowcharts & Mind Maps)
+
 ### Study Mind Map
 Connects the 0.36 dB question, method, results, gates, limits, and hashes.
 
-![Study mind map](figures/fig_mindmap.png)
+<img src="figures/fig_mindmap.png" width="520" alt="Study mind map" />
 
 ### Simulation Pipeline Flowchart
 End-to-end flow: channel, transmitter, channel estimate, neural RX, LDPC decoder, adaptive stop, and crossing estimate.
 
-![Pipeline flowchart](figures/fig3_pipeline.png)
+<img src="figures/fig3_pipeline.png" width="520" alt="Pipeline flowchart" />
 
 ### Validation Gates Diagram
 Gate 1 (bit-wise diff vs. INT8) and Gate 2 (MAD within `0.5x–2x` of `0.23` vs. FP32).
 
-![Validation gates](figures/fig_gates.png)
+<img src="figures/fig_gates.png" width="520" alt="Validation gates" />
 
 ### Genie BLER Curves
 10% crossings (`-6.722` vs. `-6.358` dB; `-6.0` dB FP32 hit the 25,000-block cap at 186 errors).
 
-![Genie BLER curves](figures/fig1_bler_genie.png)
+<img src="figures/fig1_bler_genie.png" width="520" alt="Genie BLER curves" />
 
 ### Stage Ablation Forest Plot
 Single-stage float restorations overlapping the baseline confidence interval.
 
-![Stage ablation forest plot](figures/fig2_shift_forest.png)
+<img src="figures/fig2_shift_forest.png" width="520" alt="Stage ablation forest plot" />
 
 ### Convergence Plot
 100-, 300-, and 400-error targets tightening intervals (`0.357–0.375` dB).
 
-![Convergence plot](figures/fig4_convergence.png)
-
----
-
+<img src="figures/fig4_convergence.png" width="520" alt="Convergence plot" />
 ## Headline Findings
 
 | Condition | FP32 @ 10% | INT8 @ 10% | Shift (dB) | 95% Interval (dB) | Method |
