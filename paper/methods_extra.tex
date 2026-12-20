@@ -1,6 +1,6 @@
 \subsection{Model interface and simulation settings}
 The released receiver takes a received slot with real and imaginary parts of shape $48 \times 12 \times 4$ (active subcarriers, OFDM symbols, receive antennas), and a channel estimate of shape $72 \times 1 \times 4$ in which the 48 active subcarriers occupy rows 12 to 59 and the remaining rows are zero. The DMRS subcarrier positions $[0, 2, 4, 6, 8, 10]$ are indices within a physical resource block, following the NVIDIA neural-receiver example \cite{nvidia_aerial_nrx}. The DMRS OFDM symbol positions are $[2, 6, 9]$. The receiver output is per-bit log-likelihood ratios. Decoding uses \texttt{LDPC5GDecoder} with \texttt{hard\_out=True} and \texttt{num\_iter=20}.
 
-The released model is used as provided. Its training data and procedure are not part of this study and are described in the NVIDIA release \cite{nvlabs_neural_rx,nrx2023}.
+The released model is used as provided. Its training procedure is described in the NVIDIA repository, as far as that source states \cite{nvlabs_neural_rx,nrx2023}. Its training data are not part of this study.
 
 Each result uses its own SNR grid. The genie-CSI main result uses four points from $-6.75$ to $-6.0$\,dB. The 300-error genie run uses seven points from $-7.0$ to $-5.5$\,dB. The LS-nn adaptive run uses six points from $-6.75$ to $-5.5$\,dB in 0.25\,dB steps. The convergence study (Fig.~\ref{fig:error_target}) recomputes all three error targets on the same four-point grid.
