@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Threshold shift at 10\% BLER. The genie row uses the parametric bootstrap from the 400-error run log. The LS-nn rows use a binomial bootstrap on error counts (2000 resamples) from the 300-error runs. Stage rows give the shift with one group restored to float; the input row removes the input quantizers outright. Drop is the baseline shift minus the restored shift. Source hashes are the first 12 hex digits of SHA-256.}
+\label{tab:results}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrlrl}
+\toprule
+Condition & FP32 10\% (dB) & INT8 10\% (dB) & Shift (dB) & 95\% CI (dB) & Method & Drop (dB) & Source hash \\
+\midrule
+Genie CSI, 400 err (main) & -6.722 & -6.358 & 0.364 & [0.337, 0.390] & parametric & -- & 373FB9E405BB \\
+LS-nn baseline, 300 err (0.25 dB grid) & -6.060 & -5.697 & 0.363 & [0.325, 0.396] & binomial & -- & CBB0A9375E0F \\
+LS-nn, inputs unquantized & n/a & n/a & 0.343 & [0.302, 0.377] & binomial & +0.020 & 1130D7337BF9 \\
+LS-nn, state\_init float & n/a & n/a & 0.329 & [0.286, 0.362] & binomial & +0.034 & 1130D7337BF9 \\
+LS-nn, cgnn\_it float & n/a & n/a & 0.337 & [0.297, 0.371] & binomial & +0.026 & 1130D7337BF9 \\
+LS-nn, cgnn\_it\_1 float & n/a & n/a & 0.353 & [0.314, 0.387] & binomial & +0.009 & 1130D7337BF9 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
