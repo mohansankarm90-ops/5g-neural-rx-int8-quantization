@@ -12,6 +12,7 @@
 
 <p align="left">
   <img src="figures/chibi_rx.gif" width="76" alt="Animated round chibi mascots" />
+  <sub><strong>Live loop:</strong> Round chibi RF engineer &amp; verification checker (fades &amp; swaps in-place on GitHub). For roaming viewport motion, see <a href="docs/index.html"><code>docs/index.html</code></a> via GitHub Pages.</sub>
 </p>
 
 This repository holds the code, verification scripts, tables, figures, checksums, and preprint source files for evaluating how static **INT8 post-training quantisation (PTQ)** affects the 10% block error rate (BLER) threshold of a released **5G NR neural PUSCH receiver**.
@@ -41,25 +42,40 @@ This repository holds the code, verification scripts, tables, figures, checksums
 
 ---
 
+## Project Requirements
+
+### Software & Runtime
+* **Python:** Python 3.10+ with a virtual environment (`.venv`).
+* **Python packages:** `numpy`, `matplotlib`, `onnxruntime`, and `pillow` (for `make_chibi_gif.py` and figure scripts; install via `requirements.txt` if present).
+* **LaTeX (for `main.tex`):** A `pdflatex` distribution (e.g., TeX Live or MiKTeX) plus the **Acta Polytechnica** class file (`actapoly.cls`) and `refs.bib` in the build/search path.
+* **Checksum verification:** `sha256sum` (Linux/macOS/Git Bash) or PowerShell `Get-FileHash`.
+
+### Required Repository Assets
+* **ONNX models:** `neural_rx.onnx` (FP32) and the static INT8 QDQ graph (`400,704` bytes vs. `663,830` bytes FP32; 123 `QuantizeLinear` and 165 `DequantizeLinear` nodes).
+* **Data & manifests:** `tables/` CSV/TeX outputs and `reproducibility/MANIFEST_SHA256.txt`.
+* **Chibi & demo files:** `figures/chibi_rx.png`, `figures/chibi_check.png`, `figures/chibi_rx.gif`, `make_chibi_gif.py`, and `docs/index.html`.
+
+---
+
 ## Plain-English Primer
 
 * **5G NR & PUSCH:** The Physical Uplink Shared Channel carries uplink data from a device to the base station.
 * **Neural receiver:** A single network taking a received slot (plus channel/pilot metadata) and producing soft bit scores (LLRs) for decoding.
 * **10% BLER shift:** Extra SNR (in dB) needed by INT8 relative to FP32 to reach 10% block error rate.
-* **INT8 QDQ:** Static quantise-dequantise ONNX graph (`400,704` bytes vs. `663,830` bytes FP32, 123 QuantizeLinear and 165 DequantizeLinear nodes, no integer kernels).
+* **INT8 QDQ:** Static quantise-dequantise ONNX graph with floating-point execution between quantisation boundaries.
 
 ---
 
 ## Visual Overview
 
-| Figure | Path | What to spot |
-| :--- | :--- | :--- |
-| Study mind map | `figures/fig_mindmap.png` | Links question, method, results, gates, limitations, and hashes. |
-| Pipeline flowchart | `figures/fig3_pipeline.png` | Paired seeds, adaptive stopping, decoding, and crossing estimation. |
-| Validation gates | `figures/fig_gates.png` | Gate 1 (bit-wise difference vs. INT8) and Gate 2 (MAD within `0.5x–2x` of `0.23` vs. FP32). |
-| Genie BLER curves | `figures/fig1_bler_genie.png` | 10% crossings (`-6.722` vs. `-6.358` dB; `-6.0` dB FP32 hit 25,000-block cap at 186 errors). |
-| Stage ablation forest | `figures/fig2_shift_forest.png` | Single-stage restorations overlap the baseline interval. |
-| Convergence | `figures/fig4_convergence.png` | 100-, 300-, and 400-error targets tighten intervals (`0.357–0.375` dB). |
+| Figure | Preview | What to spot |
+| :--- | :---: | :--- |
+| Study mind map | `<img src="figures/fig_mindmap.png" width="220" alt="Study mind map" />` | Links question, method, results, gates, limitations, and hashes. |
+| Pipeline flowchart | `<img src="figures/fig3_pipeline.png" width="220" alt="Pipeline flowchart" />` | Paired seeds, adaptive stopping, decoding, and crossing estimation. |
+| Validation gates | `<img src="figures/fig_gates.png" width="220" alt="Validation gates" />` | Gate 1 (bit-wise diff vs. INT8) and Gate 2 (MAD within `0.5x–2x` of `0.23`). |
+| Genie BLER curves | `<img src="figures/fig1_bler_genie.png" width="220" alt="Genie BLER curves" />` | 10% crossings (`-6.722` vs. `-6.358` dB; `-6.0` dB FP32 hit 25,000-block cap at 186 errors). |
+| Stage ablation forest | `<img src="figures/fig2_shift_forest.png" width="220" alt="Stage ablation forest" />` | Single-stage restorations overlap the baseline interval. |
+| Convergence | `<img src="figures/fig4_convergence.png" width="220" alt="Convergence plot" />` | 100-, 300-, and 400-error targets tighten intervals (`0.357–0.375` dB). |
 
 ---
 
@@ -94,7 +110,7 @@ This repository holds the code, verification scripts, tables, figures, checksums
   ```powershell
   python -m venv .venv
   .\.venv\Scripts\Activate.ps1
-  pip install -r requirements.txt
+  pip install numpy matplotlib onnxruntime pillow
   python figure_extras.py
   python make_chibi_gif.py
   sha256sum -c reproducibility/MANIFEST_SHA256.txt
@@ -105,5 +121,4 @@ This repository holds the code, verification scripts, tables, figures, checksums
 ## Limitations, Provenance & Citation
 
 * **Scope:** Single released receiver, QPSK, $1 \times 4$ SIMO, hand-built LDPC code, approximate bootstrap CIs (not modeling adaptive stopping or SNR grid spacing), single-host CPU timing, and no redistributed training datasets.
-* **Template note:** Compiling `main.tex` requires the Acta Polytechnica class file (`actapoly.cls`) in the project/search path.
 * **Author & license:** MohanaSankar M (`mohanasankar.official@gmail.com`) · Preprint materials under **CC-BY-4.0** · AI-assisted editing verified by the author · Verify NVIDIA 6G Developer Program terms before redistributing ONNX files · Release `v1.0-preprint` (`f0b200b`); add Zenodo DOI once published.
