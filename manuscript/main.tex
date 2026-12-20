@@ -1,0 +1,312 @@
+\documentclass[eprint,
+%approc,		%heading for Acta Polytechnica CTU Proceedings
+]{actapoly}
+
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{float}
+
+\newcommand*\printft[1]{\textsc{\lowercase{#1}}}
+
+\begin{document}
+
+\title[INT8 post-training quantisation threshold shift]{INT8 post-training quantisation shifts 10\% BLER of 5G NR neural receiver by $\sim$0.36\,dB}
+
+\correspondingauthor[MohanaSankar M]{MohanaSankar M}{my}{mohanasankar.official@gmail.com}
+\institution{my}{Independent Researcher}
+
+\begin{abstract}
+We quantify how static INT8 post-training quantisation affects the 10\% block error rate (BLER) threshold of a released 5G NR neural PUSCH receiver. Under genie CSI, the INT8 model requires 0.364\,dB greater SNR than the FP32 model to achieve 10\% BLER (95\% bootstrap confidence interval: 0.337 to 0.390\,dB). With least-squares channel estimation and nearest neighbour interpolation, the shift is 0.363\,dB (interval: 0.325 to 0.396\,dB). Linear and log-linear interpolations of these data differ by just 0.004\,dB. Further, restoring any one component to FP reduces the shift by between 0.009 and 0.034\,dB -- and every interval overlaps the baseline interval. Thus no single component accounts for the shift. As mentioned earlier, we consider one model, one modulation scheme, one code rate and one manually defined code. To enable full reproducibility of all values presented, we provide scripts, data and hash values.
+\end{abstract}
+
+\keywords{Neural receiver, post-training quantisation, 5G NR, PUSCH, block error rate, shift, reproducibility}
+
+\maketitle
+
+\section{Introduction}
+
+Neural receivers replace components of the 5G NR uplink with a single neural network. Rather than having dedicated components for channel estimation, equalisation and demapping, one network takes a received resource grid and generates log-likelihood-ratio information for a channel decoder~\cite{nrx2023,nrx2024realtime}. An NVIDIA released neural receiver successfully processes an entire slot and operates in real-time on a GPU~\cite{nrx2024realtime}.
+
+To deploy such networks on edge devices, where resources (memory, computing power and power) are constrained, reduced-precision inference is typically employed to fit a model. Post-training quantisation converts a trained FP model to integers (without re-training) and provides the most cost-effective means to reduce model size~\cite{nagel2021whitepaper,jacob2018integer}. More accurate quantisation-aware training does require re-training and may not be possible for many applications~\cite{yella2025qat}.
+
+Most works analysing quantised neural receivers present BLER vs SNR plots. However, to determine how much additional SNR is required to achieve a desired level of reliable communication with a quantised model, a system designer requires a specific value. Here we provide this value. Specifically, we define the `shift' as the difference in SNR between the INT8 and FP32 models at 10\% BLER and estimate it using bootstrapped resamples of error information.
+
+Four key contributions are made. First, we quantify the shift for a released 5G NR neural PUSCH receiver under both genie CSI and least-squares channel estimation for static INT8 post-training quantisation. Second, we show how both the shift and its associated confidence interval vary with different block error requirements. For 100-, 300- and 400-error requirements, the corresponding shifts lie between 0.357 and 0.375dB and the confidence intervals become increasingly tight for higher error requirements. Third, we restore each network component in turn to FP and quantify each component's contribution to the shift. Finally, to allow full reproducibility of all values, we provide scripts, data and hash values together with the checks carried out prior to reporting any results.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.34\textheight,keepaspectratio]{figures/fig_mindmap}
+\caption{Study mind map covering channel estimators, error targets, stage ablations, and reproducibility artifacts.}
+\label{fig:mindmap}
+\end{figure*}
+
+\subsection{Paper structure}
+
+Section~2 summarises relevant work. Section~3 describes the system, receiver and simulation. Section~4 describes our approach and confirms its validity. Section~5 presents our findings. Section~6 interprets them and Section~7 identifies limitations. Section~8 concludes.
+
+\section{Related work}
+
+While post-training quantisation of neural receivers has not received as much attention as quantised image classifiers, there are a few works that do consider this. Symmetric uniform post-training quantisation (both per-tensor and per-channel) was applied to a convolutional neural receiver by Yellapragada, Ollila and Costa. They achieved near full-precision performance at 8-bits and good performance at lower precisions~\cite{yella2025ptq}. As far as we can ascertain, however, they do not report a shift value (with confidence interval) and instead report BLER as a function of SNR.
+
+Later, the same authors analysed quantisation-aware training for convolutional neural receivers. In this case, network activations remain in FP and only weights are quantised during training. Hence, neither work analyses the impact of quantising activations -- which is key to our ablation analysis. A 2026 pre-print extends this to a multi-user MIMO neural receiver, also employing quantisation-aware training and pruning. INT8 activations follow ReLU operations~\cite{yella2026mp}. Again, however, training -- not post-training quantisation of a released model -- is analysed.
+
+Both convolutional and graph-based neural receivers for 5G have been explored for only a short period. DeepRx demonstrated that a fully-convolutional network can replace all aspects of a 5G compliant receiver -- from frequency domain signal to uncoded bits~\cite{honkala2021deeprx}. A MIMO variant added additional learned layers~\cite{korpi2020deeprxmimo}. Subsequent model-driven approaches have aimed to meet the resource constraints of the radio access network (RAN) edge~\cite{abdollahpour2025mdx}. Post-training quantisation of deep networks for low-power hardware has also been analysed in other areas~\cite{latotzke2022ptq}.
+
+As noted above, the receiver analysed here is based on the NVIDIA 5G NR neural receiver, which incorporates both convolutional and graph neural networks and is implemented using Sionna~\cite{nrx2023,nvlabs_neural_rx,sionna}. The released ONNX model takes as inputs a received slot, a least-squares channel estimate and DMRS positions. According to NVIDIA, the DMRS sub-carriers are located within a physical resource block~\cite{nvidia_aerial_nrx}. We follow this convention.
+
+Our work differs from previous in three respects. We provide both a shift value (for a specified BLER) and associated confidence interval. We also isolate the impact of channel estimation from that of quantisation. Finally, we analyse how the shift arises from different network components -- using a validated graph edit operation to restore each component in turn to FP.
+
+\section{System model and simulation}
+
+\subsection{Link}
+
+We simulate a single-user $1\times 4$ single-input multiple-output link using a Rayleigh fading channel with additive white Gaussian noise. Within a slot, the channel remains constant. An analysis of the simulated channel showed a variation of just $8.3\times 10^{-8}$ between OFDM symbols -- confirming that a block-fading channel model was appropriate. QPSK is used and there are 48 active subcarriers (4 resource blocks) and 12 OFDM symbols. Link details are given in Table~\ref{tab:link}.
+
+\begin{table}[t]
+\centering
+\caption{Link and simulation details.}
+\label{tab:link}
+\footnotesize
+\begin{tabular}{p{0.44\linewidth}p{0.48\linewidth}}
+\toprule
+\bfseries Parameter & \bfseries Value \\ \midrule
+Link & Single-user, $1\times 4$ SIMO, Rayleigh block fading + AWGN \\
+Modulation & QPSK \\
+Active subcarriers / OFDM symbols & 48 (4 RB) / 12 \\
+Pilot OFDM symbols & 2, 6, 9 \\
+Non-pilot resource elements & 432 of 576 \\
+Code & Hand-built LDPC, $(k,n)=(192,768)$, rate $1/4$ \\
+Coded resource elements & 384 of 432 data elements, symbol-major order \\
+Decoder & LDPC sum-product, hard output, 20 iterations \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Pilots are on OFDM symbols 2, 6 and 9. Of the 576 resource elements in the resource grid, 432 are non-pilot. For coded cases, each block is encoded using a manually-defined low-density parity-check code of dimension $k=192$ and length $n=768$ (rate $1/4$). The code is placed in 384 of the 432 data resource elements and filled on an OFDM symbol-wise basis. The 5G NR channel coding standard specifies LDPC base graphs and lifting procedures~\cite{tr38212}. However, we do not use the original transmitter transport block which encodes 160 information bits into 864 coded bits. Instead, we use a manually-defined code to ensure that decoder parameters and block-length are unchanged across simulations.
+
+The decoder is a 20-iteration hard-output LDPC sum-product decoder. A test confirmed that positive LLRs are decoded to bit 1. Prior to recording any results, a test at 60dB confirmed that all information bits could be recovered from correctly estimated LLRs and that up to $\sim$60 LLRs were corrected per block. At 60dB the FP32 model resulted in 128 sign errors in 76,800 coded bits across 100 blocks. All of these were corrected and so there were no information bit errors in 19,200 information bits.
+
+\subsection{Receiver}
+
+The released neural receiver takes seven inputs (see Table~\ref{tab:interface}). The received slot is provided as real and imaginary components of size $1\times 48\times 12\times 4$ -- representing active subcarriers, OFDM symbols and receive antennas. Least-squares channel estimates are also provided as real and imaginary components of size $1\times 72\times 1\times 4$. Active subcarriers correspond to rows 12--59 of this matrix and other rows are zero. As mentioned above, we adopt this zero-padding approach and have confirmed that the model does utilise these rows. The DMRS OFDM symbols are at positions 2, 6 and 9 and DMRS subcarriers are at positions 0, 2, 4, 6, 8 and 10 -- again within a physical resource block. The active DMRS ports are set to 1.
+
+\begin{table*}[t]
+\centering
+\caption{Model inputs and outputs (with dimensions and data-type).}
+\label{tab:interface}
+\footnotesize
+\begin{tabular}{p{0.26\linewidth}p{0.36\linewidth}p{0.10\linewidth}p{0.18\linewidth}}
+\toprule
+\bfseries Name & \bfseries Role & \bfseries Type & \bfseries Shape \\ \midrule
+\texttt{rx\_slot\_real}, \texttt{rx\_slot\_imag} & Received slot (real, imaginary) & FP32 & $1\times 48\times 12\times 4$ \\
+\texttt{h\_hat\_real}, \texttt{h\_hat\_imag} & LS channel estimate (real, imaginary) & FP32 & $1\times 72\times 1\times 4$ \\
+\texttt{active\_dmrs\_ports} & Active DMRS ports (set to 1) & FP32 & $1\times 1$ \\
+\texttt{dmrs\_ofdm\_pos} & DMRS OFDM symbols $[2,6,9]$ & INT32 & $1\times 3$ \\
+\texttt{dmrs\_subcarrier\_pos} & DMRS subcarriers $[0,2,4,6,8,10]$ & INT32 & $1\times 6$ \\
+\texttt{output\_1} & Per-bit LLR tensor (used by decoder) & FP32 & see ONNX file \\
+\texttt{output\_2} & Auxiliary output (not used in metrics) & FP32 & see ONNX file \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Two outputs are generated by the model. The first is a per-bit LLR tensor used by the receiver decoder. The second is an additional output which is not used for any of the reported metrics.
+
+We analysed both a FP32 and an INT8 version of the network. The former corresponds to the released ONNX model (663,830 bytes). The latter is a static quantise-dequantise graph derived from the network (400,704 bytes) -- 39.6\% smaller. There are 123 quantise and 165 dequantise operations in the INT8 graph and no integer kernels. Consequently, floating-point computations are performed between quantisations -- as is done by ONNX Runtime when evaluating such graphs.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.34\textheight,keepaspectratio]{figures/fig3_pipeline}
+\caption{End-to-end evaluation and quantisation workflow for FP32 and INT8 receiver graphs.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Model and training}
+
+As mentioned, the network was trained by its creators and this process is not analysed here. We use the released model checkpoint as available. The creators detail their training process which employs 3GPP compliant channels in the NVIDIA neural receiver repository~\cite{nvlabs_neural_rx}. Beyond this, we do not describe the training data. Summary information on the origin of all inputs to our analysis is provided in Table~\ref{tab:prov}.
+
+\begin{table*}[t]
+\centering
+\caption{Input and training data sources.}
+\label{tab:prov}
+\footnotesize
+\begin{tabular}{p{0.28\linewidth}p{0.34\linewidth}p{0.30\linewidth}}
+\toprule
+\bfseries Item & \bfseries Source & \bfseries Status in this study \\ \midrule
+FP32 model (\texttt{neural\_rx.onnx}) & NVIDIA release~\cite{nvlabs_neural_rx} & Used as released \\
+INT8 model & Derived from FP32 by static QDQ quantisation & Our derivation, validated (Section~4.6) \\
+Training procedure and data & NVIDIA repository~\cite{nvlabs_neural_rx} & Not analysed; described only as the source states \\
+Channel, noise and slots & Sionna simulation~\cite{sionna} & Our simulation \\
+LDPC code & Hand-built $(192,768)$ code & Our construction \\
+LS channel estimates & Pilot least squares, nearest-neighbour interpolation & Our implementation \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Simulation}
+
+Different SNR grids are used for different analyses. As indicated in the table and figure captions, the primary genie-CSI analysis uses four SNR values between -6.75 and -6.0dB (in 0.25dB steps). A further genie-CSI analysis (for a lower error requirement) used seven SNR values between -7.0 and -5.5dB. For the LS-nn adaptively estimated case, six SNR values were used between -6.75 and -5.5dB (again in 0.25dB steps). Another LS-nn case was analysed using more widely spaced SNR values between -8 and -3dB. For each of these values, 3000 blocks were analysed. We use this latter analysis solely to confirm consistency -- and do not use it to obtain any key value.
+
+\section{Measurement Methodology}
+
+\subsection{Adaptive stopping}
+
+Each SNR is simulated in batches of 1000 blocks. Simulations terminate when both precisions have accumulated the required number of block errors -- or a maximum number of blocks is attained -- and whichever occurs first. For the main genie simulations, 400 errors were required for each precision and 25,000 blocks was set as the maximum. Both error rates and their ranges are derived from the error and block counts.
+
+Two points in the main run need explicit mention. At -6.0 dB, the FP32 model reached the 25,000-block cap with 186 errors, below the target. The 10\% crossings are not affected, because both crossings are bracketed by points that reached the target. The figure caption reports this point.
+
+\subsection{Seeding and paired comparison}
+
+FP32 and INT8 share channel realizations and noise. Each batch uses a seed determined by the batch index and the SNR, so the two precisions see identical inputs for every block. Any difference in block errors between them therefore comes from quantization, not from sampling. We checked this pairing directly. At -6.5 dB with seed 1000, the FP32 model produces 42 block errors and the INT8 model produces 142 in the genie run. This regression check passes in every run and was required before any result was recorded.
+
+\subsection{Crossing and interpolation}
+
+The 10\% crossing is the SNR at which the BLER curve passes through 0.10. We locate it by linear interpolation of $\log_{10}(\mathrm{BLER})$ between the two SNR points that bracket it. We also computed the crossing with linear interpolation of BLER on the same data. For the LS-nn data on the 0.25 dB grid, the two methods give a shift of 0.363 dB (log) and 0.367 dB (linear), a difference of 0.004 dB. We report the log-linear value and state the linear value in the text.
+
+\subsection{Intervals}
+
+The interval for each shift comes from a parametric bootstrap on the error counts. For each SNR point, we draw new error counts from a binomial distribution with the observed error rate and the observed number of blocks. We recompute both crossings and record their difference. We use 2000 resamples and a fixed random seed, so the interval is reproducible. The genie interval reported for the main result comes from the adaptive script's own bootstrap on the error counts. The LS-nn interval comes from a separate script that resamples the same kind of counts. The two methods differ, so the two intervals are not directly comparable in their construction. Their point estimates, 0.364 dB and 0.363 dB, differ by 0.001 dB.
+
+These intervals are approximate. They treat the error counts as independent and fixed, and they do not model the adaptive stopping rule or the resolution of the SNR grid. Section~7 discusses this further.
+
+\subsection{Estimator comparison}
+
+Two different approaches were used to estimate channels. The `genie' approach makes use of the correct channel information. The LS-nn approach makes use of least-squares channel estimates made at the pilot positions. These are then interpolated (using nearest neighbour interpolation -- as required by the published model interface) to provide channel estimates at the data resource positions. For the LS-nn adaptive case, 300 errors were used per precision level on the 0.25dB SNR grid. The 1dB spaced estimator sweep was for illustrative purposes only.
+
+\subsection{Stage ablation and validation gates}
+
+We re-introduce one set of operations at a time to identify where to apply the penalty. There are three sets -- the input quantisers, a state-setting operation and two message passing steps within the graph. Re-introducing a set involves removing quantise-dequantise operations associated with Conv and MatMul operations within that set. Weights are either de-quantised (to float) or left as is according to which set they belong to. As shown in Figure~\ref{fig:gates}, graphs are validated using two `gates'.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.34\textheight,keepaspectratio]{figures/fig_gates}
+\caption{Process to validate the stage ablation gates (as a flow diagram).}
+\label{fig:gates}
+\end{figure*}
+
+Prior to evaluation, graphs must successfully pass both gates. Firstly, graphs must differ bit-wise from those of the original (untouched) INT8 graph to confirm that the graph has been altered. Secondly, the mean absolute deviation of a graph's outputs from FP32 for a given batch of data must be between 0.5 and 2 times the INT8 baseline value (0.23 on that batch) -- identifying graphs where alterations have damaged the model. Using these two checks we discarded two prior versions. One avoided re-introducing the activation quantisers (and did not re-impose their clamping), causing output error to rise to 3.87 (from a base of 0.23). Another re-introduced readout layers and generated outputs identical to the original graph -- for this graph no information was obtained.
+
+Only graphs that successfully pass both gates have their results provided. Readout graphs failed and are not provided.
+
+\subsection{Reproducibility}
+
+All data in this paper come from files identified in the reproducibility appendix (and given their SHA-256 checksums). Both CSVs (\nolinkurl{tables/convergence.csv} and \nolinkurl{tables/results.csv}), plus two ONNX graphs, are used to re-generate all figures and tables using a single script, alongside the summary table in \nolinkurl{tables/results.tex}, helper macros in \nolinkurl{paper/macros.tex} and \nolinkurl{paper/methods_extra.tex}, and checksums in \nolinkurl{reproducibility/MANIFEST_SHA256.txt}. Two of the LS-nn results were generated in two different runs. Five SNR values resulted from a partially completed run and the -5.5dB value was obtained from another run (also using the same seed generation method). We provide this information as, if you re-execute the scripts, you should obtain identical results.
+
+Code, scripts, and SHA-256 manifests are available at  \url{https://github.com/mohansankarm90-ops/5g-neural-rx-int8-quantization}.
+
+\section{Results}
+
+\subsection{Main result: genie channel state information}
+
+Table~ \ref{tab:findings} reports the main results. Under genie CSI, the FP32 model reaches 10\% BLER at -6.722 dB and the INT8 model at -6.358 dB. The shift is 0.364 dB, with a 95\% bootstrap interval of 0.337 to 0.390 dB. The half-width of the interval is 0.027 dB, which meets the 0.03 dB target set before the 400-error experiment. Figure~\ref{fig:bler_genie} shows the two BLER curves, with Wilson intervals on each point and the two crossings marked.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth,keepaspectratio]{figures/fig1_bler_genie}
+\caption{BLER vs SNR under genie CSI.}
+\label{fig:bler_genie}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{Key findings (genie and LS-nn shifts and ranges) together with approach and stage ablation analysis.}
+\label{tab:findings}
+\footnotesize
+\begin{tabular}{llll}
+\toprule
+\bfseries Case / Stage & \bfseries Shift (dB) & \bfseries 95\% Interval (dB) & \bfseries Drop (dB) \\ \midrule
+Genie CSI (400 errors, log-linear) & 0.364 & 0.337--0.390 & -- \\
+LS-nn (300 errors, log-linear) & 0.363 & 0.325--0.396 & -- \\
+LS-nn (300 errors, linear) & 0.367 & -- & -- \\
+Quantizers removed & 0.343 & 0.302--0.377 & +0.020 \\
+State initialisation restored & 0.329 & 0.286--0.362 & +0.034 \\
+First message passing restored & 0.337 & 0.297--0.371 & +0.026 \\
+Second message passing restored & 0.353 & 0.314--0.387 & +0.009 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Dependence on the error target}
+
+Figure~\ref{fig:error_target} shows how the estimate depends on the block-error target, on the same four-point grid for every target. At 100 errors, the shift is 0.375 dB with interval 0.312 to 0.403 dB. At 300 errors, it is 0.357 dB with interval 0.326 to 0.387 dB. At 400 errors, it is 0.364 dB with interval 0.337 to 0.391 dB. The estimate changes by 0.011 dB between the 100-error and 400-error targets, and the 300-error and 400-error estimates are within each other's intervals. The interval width falls from 0.091 dB at 100 errors to 0.054 dB at 400 errors. We report the 400-error value as the main result, because it has the narrowest interval that meets the half-width target.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.36\textheight,keepaspectratio]{figures/fig2_shift_forest}
+\caption{Threshold shift with 95\% bootstrap intervals. Genie row uses the parametric bootstrap from the 400-error log; LS-nn and stage rows use a binomial bootstrap on error counts. Stage rows give the shift with that stage restored to float.}
+\label{fig:stage_ablation}
+\end{figure*}
+
+\subsection{Estimator comparison and interpolation}
+
+Under LS-nn estimation on the 0.25 dB grid, the FP32 model reaches 10\% BLER at -6.060 dB and the INT8 model at -5.697 dB. The shift is 0.363 dB, with a binomial bootstrap interval of 0.325 to 0.396 dB. Linear interpolation gives FP32 -6.046 dB, INT8 -5.680 dB, and a shift of 0.367 dB. Table~\ref{tab:findings} lists both estimators.
+
+The estimator changes the threshold of each model by about 0.66 dB. Under genie CSI, the FP32 threshold is -6.722 dB, and under LS-nn it is -6.060 dB. The INT8 threshold moves by the same amount, from -6.358 dB to -5.697 dB. The shift between the two models does not change: 0.364 dB under genie CSI and 0.363 dB under LS-nn. The estimator moves where the curves sit, not how far apart they are.
+
+\subsection{Stage ablation}
+
+Table~\ref{tab:findings} and Figure~\ref{fig:stage_ablation} show results from ablation studies of different stages using LS-nn with 300 errors per precision. As noted earlier, there is a baseline shift of 0.363\,dB. Restoring each of the stages to float results in:
+
+\begin{itemize}
+\item Quantizers removed -- shift 0.343dB (range 0.302 -- 0.377), +0.020dB.
+\item State initialisation restored -- shift 0.329dB (range 0.286 -- 0.362), +0.034\,dB.
+\item First message passing restored -- shift 0.337dB (range 0.297 -- 0.371), +0.026dB.
+\item Second message passing restored -- shift 0.353\,dB (range 0.314--0.387), +0.010\,dB (0.009\,dB from unrounded values).
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.36\textheight,keepaspectratio]{figures/fig4_convergence}
+\caption{INT8 shift at 10\% BLER versus block-error target on a matched four-point grid (genie CSI). Error bars are 95\% bootstrap intervals.}
+\label{fig:error_target}
+\end{figure*}
+
+Every restored-stage interval overlaps the baseline interval of 0.325 to 0.396 dB. The largest change, from the state-initialization stage, is 0.034 dB, about 9\% of the total shift. The changes are measured one stage at a time, so they do not add up to the total, and an interaction between stages could account for the difference. The input-quantizer row removes the quantizers outright rather than restoring them to floating point. It therefore measures the effect of unquantized inputs, not of a float restore, and we report it separately.
+
+The readout layers were not measured. Their quantized inputs have no activation quantizer on the path the ablation can edit. The only available edit changes weights alone, and that edit reproduced the INT8 outputs exactly. Their contribution to the penalty is unknown.
+
+\subsection{Latency and size}
+
+The INT8 model is 39.6\% more compact than FP32 (400,704 bytes vs 663,830 bytes). Median slot inference times on a single CPU core are 4.97ms for INT8 and 5.52ms for FP32 -- a $\sim$10\% reduction. Inter-quartile ranges were 0.17ms and 0.19ms across 1000 runs. Again, this represents just one test on one computer and does not indicate any generic speed advantage.
+
+\section{Discussion}
+
+INT8 post-training quantisation causes a loss of around 0.36dB in SNR for a 10\% BLER target -- regardless of which of two channel estimation approaches is used, and irrespective of which error targets we consider. Any link with less than 0.36dB of margin above the FP32 SNR threshold at 10\% BLER will lose that margin after quantisation.
+
+Multiple restorations only partially counteract the impact and there is overlap with the base line. Either the error is distributed and each restoration partially offsets it; or restorations affect each other such that a single restoration cannot cancel out the effect of another. Again, a sequential approach cannot differentiate between these scenarios. To establish an upper limit on how much of the loss is attributable to quantised operations, all restorations could be applied together. However, we did not do so and so make no such assertion.
+
+As mentioned, whilst model-specific thresholds are highly sensitive to the channel estimate, the difference between models is insensitive to this. Comparing an FP32 and INT8 threshold from different models would add a spurious 0.66dB to the apparent loss. Appropriate comparisons require using the same channel estimator for both precisions.
+
+Our findings agree with previous work which has indicated that post-training quantised receivers maintain performance close to that of full-precision receivers~\cite{yella2025ptq}. As mentioned, we quantify the loss at 10\% BLER. Quantisation aware training is expected to further reduce this loss but was not explored here.
+
+\section{Limitations}
+
+Only one model was analysed. We did not analyse alternative receivers, network designs or models and so cannot extend our findings to all neural receivers.
+
+Furthermore, for one user, one layer and one code-rate, we employed a manually defined (192,768) LDPC code (rather than the transmitter's own transport block), and so both the BLER and SNR threshold depend on this. Whilst the precision difference may be less sensitive to the code, we did not explore this.
+
+Our key finding employs genie knowledge of the channel. An additional robustness analysis for 300 errors per precision used a specific type of interpolation (nearest neighbour) to assess the impact. We did not execute linear interpolation versions of the LS approaches at equivalent resolution and so do not assert that the precision difference is unaffected by the channel estimator.
+
+Readout layers were not analysed -- as described in Section~5.4.
+
+Bootstrapped confidence intervals assume independence of the error statistics, given the observed error rates. Neither the adaptive termination process nor the SNR sampling density is accounted for. The genie and LS-nn point estimates agree to within 0.001dB, although the two intervals were produced by different scripts. As noted, readers should recognise that these are approximate.
+
+For one case, the block limit was attained before achieving the required error level. Both instances are enclosed by points which did achieve the error target and so the block limit does not affect the precision difference. However, it does constrain the precision of one point.
+
+CPU and single-threaded latencies were analysed. No assertion is made regarding suitable hardware for use at the `edge', nor regarding GPU-based model inference or power consumption.
+
+\section{Conclusions}
+
+Static INT8 post-training quantisation of a 5G NR neural PUSCH receiver causes a 0.364\,dB (0.337--0.390\,dB) shift in its 10\% BLER SNR threshold under genie channel state information and a 0.363\,dB (0.325--0.396\,dB) shift under least-squares channel estimation. Nor does the shift depend on the channel estimation scheme. No single processing step accounts for the shift. As mentioned, these findings relate to one model, one link and one code. All associated code, data and hash identifiers are provided to enable re-production of our analysis.
+
+\begin{acknowledgements}
+The author carried out this work independently without external funding. This study uses the released 5G NR neural receiver ONNX model and related resources accessed as a member of the NVIDIA 6G Developer Program, alongside the Sionna simulation framework and ONNX Runtime. Reproducibility scripts, reference CSVs, and checksum manifests accompanying this manuscript are maintained by the author. Any views, interpretations, and remaining errors are solely those of the author.
+\end{acknowledgements}
+\paragraph{AI-assistance disclosure.}
+Large language models (including Claude and Gemini) were used for prose editing, LaTeX formatting, and drafting checks during manuscript preparation. All experimental runs, ONNX quantisation and ablation scripts, numerical analyses, figures, checksums, and final claims were executed, verified, and approved by the author.
+
+\bibliographystyle{actapoly}
+\bibliography{refs}
+
+\end{document}
