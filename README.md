@@ -12,27 +12,17 @@
 
 <p align="left">
   <img src="figures/chibi_rx.gif" width="76" alt="Animated round chibi mascots" />
-  <sub><strong>Live loop:</strong> Round chibi RF engineer &amp; verification checker (fades &amp; swaps in-place on GitHub). For roaming viewport motion, see <a href="docs/index.html"><code>docs/index.html</code></a> when GitHub Pages is enabled.</sub>
 </p>
 
 ## What This Project Is (In Plain English)
 
-Modern 5G base stations can use a **neural receiver**—one AI model that reads a received wireless slot and outputs soft bit scores (LLRs) for decoding. Shrinking that model from **FP32** (full 32-bit floats) to **INT8** (static quantise-dequantise / QDQ ONNX graph) cuts file size by **39.6%** (`400,704` bytes vs. `663,830` bytes) without retraining, but it can slightly hurt reception quality.
+Modern 5G base stations can use a **neural receiver** — one AI model that reads a received wireless slot and outputs soft bit scores (LLRs) for decoding. Shrinking that model from **FP32** (full 32-bit floats) to **INT8** (static quantise-dequantise / QDQ ONNX graph) cuts file size by **39.6%** (`400,704` bytes vs. `663,830` bytes) without retraining, but it can slightly hurt reception quality.
 
-This repository measures that trade-off carefully: **how much extra signal-to-noise ratio (SNR) does INT8 need to hit a 10% block error rate (BLER)?** The answer across both channel-estimation setups is about **0.36 dB**, and restoring any single processing stage back to floating point only trims `0.009–0.034 dB`—so no single layer is solely responsible.
+This repository measures that trade-off carefully: **how much extra signal-to-noise ratio (SNR) does INT8 need to hit a 10% block error rate (BLER)?** Across both channel-estimation setups, the shift is about **0.36 dB**, and restoring any single processing stage back to floating point only trims `0.009–0.034 dB` — so no single component accounts for the shift.
 
-<table>
-  <tr>
-    <td width="50%">
-      <strong>Channel Estimator Effect</strong><br/>
-      <sub>Genie CSI vs. LS-nn shifts both curves by ~0.66 dB, while the INT8 shift stays ~0.36 dB (<code>0.364</code> vs. <code>0.363 dB</code>).</sub>
-    </td>
-    <td width="50%">
-      <strong>Single-Stage Ablations</strong><br/>
-      <sub>Restoring one stage at a time trims <code>0.009–0.034 dB</code>; every interval overlaps the baseline—no single component accounts for the shift.</sub>
-    </td>
-  </tr>
-</table>
+| Channel Estimator Effect | Single-Stage Ablations |
+| :--- | :--- |
+| Genie CSI vs. LS-nn shifts both curves by ~0.66 dB, while the INT8 shift stays ~0.36 dB (`0.364` vs. `0.363 dB`). | Restoring one stage at a time trims `0.009–0.034 dB`; every interval overlaps the baseline — no single component accounts for the shift. |
 
 <details>
   <summary><strong>Quick 60-Second Glossary for Beginners (click to expand)</strong></summary>
@@ -42,7 +32,7 @@ This repository measures that trade-off carefully: **how much extra signal-to-no
   - **BLER (Block Error Rate):** How often a whole transmitted block still has errors after decoding (10% BLER is the reference target here).
   - **SNR shift (dB):** Extra signal power INT8 needs over FP32 to reach the same 10% BLER.
   - **INT8 QDQ:** Static quantise-dequantise ONNX graph (`123` QuantizeLinear and `165` DequantizeLinear nodes, no integer kernels).
-  - **Paired seeds &amp; gates:** FP32 and INT8 see identical noise per batch; Gate 1 checks for a real bit-wise change, and Gate 2 checks that output drift stays within `0.5x–2x` of the `0.23` baseline.
+  - **Paired seeds &amp; gates:** FP32 and INT8 see identical noise per batch; Gate 1 checks for a real bit-wise difference from INT8, and Gate 2 checks that output drift stays within `0.5x–2x` of the `0.23` baseline.
 
 </details>
 
@@ -59,14 +49,35 @@ This repository measures that trade-off carefully: **how much extra signal-to-no
 
 ## Visual Overview (Plots, Flowcharts &amp; Mind Maps)
 
-| Visual | Preview | What It Shows |
-| :--- | :---: | :--- |
-| Study mind map | `<img src="figures/fig_mindmap.png" width="220" alt="Study mind map" />` | Connects the 0.36 dB question, method, results, gates, limits, and hashes. |
-| Pipeline flowchart | `<img src="figures/fig3_pipeline.png" width="220" alt="Pipeline flowchart" />` | End-to-end flow: channel, transmitter, channel estimate, neural RX, LDPC decoder, adaptive stop, and crossing estimate. |
-| Validation gates diagram | `<img src="figures/fig_gates.png" width="220" alt="Validation gates" />` | Gate 1 (bit-wise diff vs. INT8) and Gate 2 (MAD within `0.5x–2x` of `0.23` vs. FP32). |
-| Genie BLER plot | `<img src="figures/fig1_bler_genie.png" width="220" alt="Genie BLER curves" />` | 10% crossings (`-6.722` vs. `-6.358` dB; `-6.0` dB FP32 hit the 25,000-block cap at 186 errors). |
-| Stage ablation forest plot | `<img src="figures/fig2_shift_forest.png" width="220" alt="Stage ablation forest" />` | Single-stage float restorations overlapping the baseline confidence interval. |
-| Convergence plot | `<img src="figures/fig4_convergence.png" width="220" alt="Convergence plot" />` | 100-, 300-, and 400-error targets tightening intervals (`0.357–0.375` dB). |
+### Study Mind Map
+Connects the 0.36 dB question, method, results, gates, limits, and hashes.
+
+![Study mind map](figures/fig_mindmap.png)
+
+### Simulation Pipeline Flowchart
+End-to-end flow: channel, transmitter, channel estimate, neural RX, LDPC decoder, adaptive stop, and crossing estimate.
+
+![Pipeline flowchart](figures/fig3_pipeline.png)
+
+### Validation Gates Diagram
+Gate 1 (bit-wise diff vs. INT8) and Gate 2 (MAD within `0.5x–2x` of `0.23` vs. FP32).
+
+![Validation gates](figures/fig_gates.png)
+
+### Genie BLER Curves
+10% crossings (`-6.722` vs. `-6.358` dB; `-6.0` dB FP32 hit the 25,000-block cap at 186 errors).
+
+![Genie BLER curves](figures/fig1_bler_genie.png)
+
+### Stage Ablation Forest Plot
+Single-stage float restorations overlapping the baseline confidence interval.
+
+![Stage ablation forest plot](figures/fig2_shift_forest.png)
+
+### Convergence Plot
+100-, 300-, and 400-error targets tightening intervals (`0.357–0.375` dB).
+
+![Convergence plot](figures/fig4_convergence.png)
 
 ---
 
