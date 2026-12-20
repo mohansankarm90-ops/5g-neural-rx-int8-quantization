@@ -12,7 +12,6 @@
 
 <p align="left">
   <img src="figures/chibi_rx.gif" width="76" alt="Animated round chibi mascots" />
-  <sub><strong>Live loop:</strong> RF engineer &amp; verification checker (fades &amp; swaps in-place on GitHub). See the roaming demo in <a href="docs/index.html"><code>docs/index.html</code></a> when GitHub Pages is enabled.</sub>
 </p>
 
 This repository holds the code, verification scripts, tables, figures, checksums, and preprint source files for evaluating how static **INT8 post-training quantisation (PTQ)** affects the 10% block error rate (BLER) threshold of a released **5G NR neural PUSCH receiver**.
