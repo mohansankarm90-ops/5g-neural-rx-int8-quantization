@@ -10,36 +10,22 @@
   <img src="https://img.shields.io/badge/Reproducibility-SHA--256%20manifest-475569?style=flat-square" alt="SHA-256 manifest" />
 </p>
 
-<!-- Small inline SVG chibi mascot (renders in local/docs viewers; GitHub sanitizes inline SVG in READMEs) -->
-<p align="center">
-  <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="Chibi 5G engineer mascot">
-    <circle cx="48" cy="52" r="30" fill="#eef3fb" stroke="#2563eb" stroke-width="2.5"/>
-    <path d="M24 44 C24 22, 72 22, 72 44" fill="none" stroke="#0d9488" stroke-width="4" stroke-linecap="round"/>
-    <rect x="16" y="40" width="9" height="18" rx="4" fill="#2563eb"/>
-    <rect x="71" y="40" width="9" height="18" rx="4" fill="#2563eb"/>
-    <circle cx="38" cy="52" r="4" fill="#1e293b"/>
-    <circle cx="58" cy="52" r="4" fill="#1e293b"/>
-    <circle cx="36.5" cy="50.5" r="1.4" fill="#ffffff"/>
-    <circle cx="56.5" cy="50.5" r="1.4" fill="#ffffff"/>
-    <path d="M42 62 Q48 67 54 62" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
-    <ellipse cx="30" cy="59" rx="4" ry="2.2" fill="#93c5fd" opacity="0.7"/>
-    <ellipse cx="66" cy="59" rx="4" ry="2.2" fill="#5eead4" opacity="0.7"/>
-  </svg>
+<p align="left">
+  <img src="figures/chibi_rx.gif" width="76" alt="Animated round chibi mascots" />
+  <sub><strong>Live loop:</strong> RF engineer &amp; verification checker (fades &amp; swaps in-place on GitHub). See the roaming demo in <a href="docs/index.html"><code>docs/index.html</code></a> when GitHub Pages is enabled.</sub>
 </p>
 
-This repository holds the code, verification scripts, tables, figures, checksums, and preprint source files for evaluating how **INT8 post-training quantisation (PTQ)** affects a **5G NR neural PUSCH receiver**.
-
-If you do not have a background in wireless engineering or neural-network quantisation, start with the **Plain-English Primer** below before diving into the plots and tables.
+This repository holds the code, verification scripts, tables, figures, checksums, and preprint source files for evaluating how static **INT8 post-training quantisation (PTQ)** affects the 10% block error rate (BLER) threshold of a released **5G NR neural PUSCH receiver**.
 
 <table>
   <tr>
     <td width="50%">
       <strong>Channel Estimator Effect</strong><br/>
-      <sub>Genie CSI vs. LS-nn shifts both curves by ~0.66 dB, while the INT8 penalty stays ~0.36 dB (<code>0.364</code> vs. <code>0.363 dB</code>).</sub>
+      <sub>Genie CSI vs. LS-nn shifts both curves by ~0.66 dB, while the INT8 shift stays ~0.36 dB (<code>0.364</code> vs. <code>0.363 dB</code>).</sub>
     </td>
     <td width="50%">
       <strong>Single-Stage Ablations</strong><br/>
-      <sub>Restoring one stage at a time trims <code>0.009–0.034 dB</code>; all intervals overlap the baseline—no single block explains it all.</sub>
+      <sub>Restoring one stage at a time trims <code>0.009–0.034 dB</code>; every interval overlaps the baseline—no single component accounts for the shift.</sub>
     </td>
   </tr>
 </table>
@@ -49,118 +35,76 @@ If you do not have a background in wireless engineering or neural-network quanti
   <br/>
 
   - **Blue (Signal):** Higher SNR = cleaner radio link.
-  - **Teal (Compression):** INT8 PTQ shrinks the ONNX graph without retraining.
-  - **Slate (Guardrails):** Paired seeds + Gate 1/2 checks stop false wins.
+  - **Teal (Compression):** INT8 PTQ shrinks the ONNX graph by 39.6% without retraining.
+  - **Slate (Guardrails):** Paired seeds + Gate 1/2 checks stop broken or no-op edits.
 
 </details>
 
 ---
 
-## Plain-English Primer (No Prior Basics Needed)
+## Plain-English Primer
 
-* **5G NR & PUSCH:** In 5G, the **Physical Uplink Shared Channel (PUSCH)** carries data from a user device back to a base station.
-* **Neural receiver:** Instead of separate classical blocks for channel estimation, equalisation, and demapping, a **neural receiver** uses a trained neural network to process a slot of radio data and output soft bit confidences (**log-likelihood ratios, or LLRs**) for an error-correcting decoder.
-* **SNR & BLER:**
-  * **SNR (Signal-to-Noise Ratio, in dB)** measures how strong the signal is compared to background noise. Higher SNR means an easier link.
-  * **BLER (Block Error Rate)** is the fraction of data blocks that still fail decoding. **10% BLER** is a common reference operating point.
-* **FP32 vs. INT8 PTQ:**
-  * **FP32** stores weights and activations as 32-bit floating-point numbers (high precision, larger footprint).
-  * **INT8 post-training quantisation (PTQ)** converts a trained model to 8-bit integer representations *without* retraining it, reducing storage and potentially latency at the cost of rounding error.
-* **Threshold shift (~0.36 dB):** If the INT8 model needs **0.364 dB** more SNR than FP32 to hit 10% BLER, the link needs roughly **0.36 dB** of extra margin to preserve the same reliability.
+* **5G NR & PUSCH:** The Physical Uplink Shared Channel carries uplink data from a device to the base station.
+* **Neural receiver:** A single network taking a received slot (plus channel/pilot metadata) and producing soft bit scores (LLRs) for decoding.
+* **10% BLER shift:** Extra SNR (in dB) needed by INT8 relative to FP32 to reach 10% block error rate.
+* **INT8 QDQ:** Static quantise-dequantise ONNX graph (`400,704` bytes vs. `663,830` bytes FP32, 123 QuantizeLinear and 165 DequantizeLinear nodes, no integer kernels).
 
 ---
 
-## Visual Overview & What Each Image Shows
+## Visual Overview
 
-### 1. End-to-End Pipeline Flowchart
-<img src="figures/fig3_pipeline.png" alt="End-to-end evaluation pipeline" width="88%" />
-
-* **What it shows:** How a simulated 5G NR slot travels from channel generation and pilot/CSI handling through FP32 and INT8 ONNX inference, LDPC decoding, adaptive error-target stopping, and bootstrap threshold-shift estimation.
-
-### 2. BLER vs. SNR Under Genie CSI
-<img src="figures/fig1_bler_genie.png" alt="BLER vs SNR under genie CSI" width="88%" />
-
-* **What it shows:** Block error rate curves (with Wilson intervals) for FP32 and INT8 under genie channel state information (CSI), with markers at the **10% BLER** crossings (`-6.722 dB` vs. `-6.358 dB`, a **0.364 dB** shift).
-
-### 3. Threshold Shifts & Stage-Ablation Forest Plot
-<img src="figures/fig2_shift_forest.png" alt="Threshold shifts and stage ablations" width="88%" />
-
-* **What it shows:** Point estimates and 95% intervals for the baseline shifts alongside single-stage restorations (input quantisers, state initialisation, and message-passing iterations). Every restored interval overlaps the baseline, indicating no single stage accounts for the full penalty.
-
-### 4. Shift Convergence Across Error Targets
-<img src="figures/fig4_convergence.png" alt="Shift convergence across error targets" width="88%" />
-
-* **What it shows:** How the estimated INT8-vs.-FP32 threshold shift behaves on the matched four-point genie grid at 100-, 300-, and 400-error stopping targets (`0.357` to `0.375 dB`), illustrating narrower uncertainty intervals as error counts rise.
-
-### 5. Stage-Ablation Validation Gates Flowchart
-<img src="figures/fig_gates.png" alt="Stage-ablation validation gates" width="88%" />
-
-* **What it shows:** The two-gate quality check applied before any edited ONNX graph is reported: **Gate 1** verifies the output differs bit-wise from untouched INT8, and **Gate 2** verifies the mean absolute difference vs. FP32 stays within `0.5x` to `2x` of the `0.23` baseline.
-
-### 6. Study Mind Map
-<img src="figures/fig_mindmap.png" alt="Study mind map" width="88%" />
-
-* **What it shows:** A high-level map linking the core research question, evaluation methodology, headline metrics, stage ablations, limitations, and reproducibility anchors.
+| Figure | Path | What to spot |
+| :--- | :--- | :--- |
+| Study mind map | `figures/fig_mindmap.png` | Links question, method, results, gates, limitations, and hashes. |
+| Pipeline flowchart | `figures/fig3_pipeline.png` | Paired seeds, adaptive stopping, decoding, and crossing estimation. |
+| Validation gates | `figures/fig_gates.png` | Gate 1 (bit-wise difference vs. INT8) and Gate 2 (MAD within `0.5x–2x` of `0.23` vs. FP32). |
+| Genie BLER curves | `figures/fig1_bler_genie.png` | 10% crossings (`-6.722` vs. `-6.358` dB; `-6.0` dB FP32 hit 25,000-block cap at 186 errors). |
+| Stage ablation forest | `figures/fig2_shift_forest.png` | Single-stage restorations overlap the baseline interval. |
+| Convergence | `figures/fig4_convergence.png` | 100-, 300-, and 400-error targets tighten intervals (`0.357–0.375` dB). |
 
 ---
 
 ## Headline Findings
 
-| Condition | FP32 10% BLER | INT8 10% BLER | Shift (dB) | 95% Interval (dB) |
-| :--- | :---: | :---: | :---: | :---: |
-| Genie CSI (400 errors, log-linear) | -6.722 dB | -6.358 dB | **0.364** | 0.337 to 0.390 |
-| LS-nn (300 errors, log-linear) | -6.060 dB | -5.697 dB | **0.363** | 0.325 to 0.396 |
-| LS-nn (300 errors, linear interp.) | -6.046 dB | -5.680 dB | **0.367** | — |
+| Condition | FP32 @ 10% | INT8 @ 10% | Shift (dB) | 95% Interval (dB) | Method |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| Genie CSI (400 errors, log-linear) | -6.722 dB | -6.358 dB | **0.364** | 0.337 to 0.390 | parametric bootstrap |
+| LS-nn (300 errors, log-linear) | -6.060 dB | -5.697 dB | **0.363** | 0.325 to 0.396 | binomial bootstrap (2,000) |
+| LS-nn (300 errors, linear interp.) | -6.046 dB | -5.680 dB | **0.367** | — | linear crossing check |
 
-### Key Takeaways
-* **Estimator shifts the curve, not the gap:** Switching from genie CSI to least-squares with nearest-neighbour interpolation (LS-nn) moves both curves by about **0.66 dB**, while the INT8-vs.-FP32 gap stays near **0.36 dB**.
-* **Distributed penalty:** Restoring one stage at a time reduces the shift by **0.009 to 0.034 dB** (`0.343`, `0.329`, `0.337`, and `0.353 dB`), with stage interactions still open.
-* **Compactness & CPU timing:** The static INT8 QDQ graph is **39.6% smaller** (`400,704` bytes vs. `663,830` bytes) and measured **4.97 ms** median single-core CPU slot time vs. **5.52 ms** for FP32 in one local benchmark.
+### Single-Stage Ablations (LS-nn, 300 Errors)
 
----
+| Edit | Shift (dB) | 95% CI (dB) | Drop vs. Baseline (dB) |
+| :--- | :---: | :---: | :---: |
+| Inputs unquantised (removed) | 0.343 | 0.302 to 0.377 | +0.020 |
+| `state_init` restored to float | 0.329 | 0.286 to 0.362 | +0.034 |
+| `cgnn_it` restored to float | 0.337 | 0.297 to 0.371 | +0.026 |
+| `cgnn_it_1` restored to float | 0.353 | 0.314 to 0.387 | +0.009 |
 
-## How the Evaluation Works
-
-1. **Link setup:** Single-user $1 \times 4$ SIMO over Rayleigh block fading + AWGN, QPSK, 48 active subcarriers (4 RBs), 12 OFDM symbols, pilots at symbols `2, 6, 9`, and a hand-built LDPC $(192, 768)$ rate-$1/4$ decoder (20 sum-product iterations).
-2. **Paired seeds:** FP32 and INT8 share channel and noise seeds per batch so differences reflect quantisation rather than sampling variance.
-3. **Adaptive stopping & bootstraps:** Batches of 1,000 blocks run until the error target or block cap (25,000 blocks) is reached; 10% BLER crossings are interpolated in $\log_{10}(\text{BLER})$ and summarised with 2,000-resample bootstrap intervals.
-4. **Validation gates:** Edited graphs must pass Gate 1 (bit-wise difference from INT8) and Gate 2 (MAD within `0.5x`–`2x` of `0.23` vs. FP32) before reporting.
-
----
-
-## Repository Layout
-
-* `paper/` & `main.tex`: Preprint manuscript and LaTeX macros.
-* `tables/`: `results.csv`, `convergence.csv`, and `results.tex`.
-* `figures/`: Plots, flowcharts, and mind map in PNG and PDF formats.
-* `reproducibility/`: `MANIFEST_SHA256.txt` for verifying key artifacts.
-* Scripts & ONNX files: Experiment, ablation, and verification scripts alongside `neural_rx.onnx` (FP32) and `neural_rx_static_int8_fixed.onnx` (INT8 QDQ).
+* Every restored-stage interval overlaps the LS-nn baseline interval (`0.325` to `0.396` dB); readout layers were not measured because weight-only edits reproduced INT8 outputs identically.
+* Between the 100-error (`0.375` dB) and 400-error (`0.364` dB) genie targets on the matched four-point grid, the shift changes by `0.011` dB (interval width narrows from `0.091` to `0.054` dB).
+* Single-core CPU median slot time in one local 1,000-run test was `4.97 ms` (INT8) vs. `5.52 ms` (FP32).
 
 ---
 
-## Reproducing Figures & Checksums
+## Simulation & Reproducibility
 
-```bash
-python -m venv .venv
-# Activate .venv (Windows: .venv\Scripts\Activate.ps1 | Linux/macOS: source .venv/bin/activate)
-pip install -r requirements.txt  # if present; otherwise install numpy, matplotlib, onnxruntime
-python figure_extras.py
-sha256sum -c reproducibility/MANIFEST_SHA256.txt
-```
-
----
-
-## Limitations & Scope
-
-* **Single model & link:** Covers one released receiver, QPSK, one geometry, and a hand-built LDPC code rather than native transport blocks.
-* **Approximate intervals & local timing:** Bootstrap intervals do not model adaptive stopping or SNR-grid spacing, and CPU latency reflects one single-thread measurement rather than GPU or edge-hardware claims.
-* **Provenance check:** No training datasets are redistributed; verify any NVIDIA 6G Developer Program terms before redistributing ONNX artifacts.
+* **Link & decoder:** $1 \times 4$ SIMO Rayleigh block fading + AWGN, QPSK, 48 active subcarriers (4 RBs), 12 OFDM symbols, pilots at `2, 6, 9`, hand-built LDPC $(192, 768)$ rate-$1/4$ (20 sum-product iterations).
+* **Paired comparison & gates:** Shared seeds per batch (regression check at `-6.5` dB, seed `1000`: 42 FP32 vs. 142 INT8 errors); Gate 1 requires bit-wise difference from INT8, and Gate 2 requires MAD within `0.5x–2x` of the `0.23` baseline (discarding a prior un-clamped activation edit at `3.87`).
+* **Commands:**
+  ```powershell
+  python -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  pip install -r requirements.txt
+  python figure_extras.py
+  python make_chibi_gif.py
+  sha256sum -c reproducibility/MANIFEST_SHA256.txt
+  ```
 
 ---
 
-## Provenance, Licensing & Citation
+## Limitations, Provenance & Citation
 
-* **Author:** MohanaSankar M (`mohanasankar.official@gmail.com`) — independent research without external funding.
-* **AI assistance:** LLMs assisted with prose editing, LaTeX formatting, and drafting checks; all runs, scripts, analyses, and claims were verified by the author.
-* **License:** Preprint materials under **CC-BY-4.0** (see `LICENSE` for code terms).
-* **Release:** `v1.0-preprint` (commit `f0b200b`) on [GitHub](https://github.com/mohansankarm90-ops/5g-neural-rx-int8-quantization/releases/tag/v1.0-preprint). Add your Zenodo DOI here once published.
+* **Scope:** Single released receiver, QPSK, $1 \times 4$ SIMO, hand-built LDPC code, approximate bootstrap CIs (not modeling adaptive stopping or SNR grid spacing), single-host CPU timing, and no redistributed training datasets.
+* **Template note:** Compiling `main.tex` requires the Acta Polytechnica class file (`actapoly.cls`) in the project/search path.
+* **Author & license:** MohanaSankar M (`mohanasankar.official@gmail.com`) · Preprint materials under **CC-BY-4.0** · AI-assisted editing verified by the author · Verify NVIDIA 6G Developer Program terms before redistributing ONNX files · Release `v1.0-preprint` (`f0b200b`); add Zenodo DOI once published.
