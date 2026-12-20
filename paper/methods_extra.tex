@@ -3,4 +3,4 @@ The released receiver takes a received slot with real and imaginary parts of sha
 
 The released model is used as provided. Its training data and procedure are not part of this study and are described in the NVIDIA release \cite{nvlabs_neural_rx,nrx2023}.
 
-Each result uses its own SNR grid: the genie-CSI main result uses four points from $-6.75$ to $-6.0$\,dB; the 300-error genie run and the LS-nn sweep use seven and six points, respectively, from $-7.0$ to $-5.5$\,dB. The convergence study (Fig.~\ref{fig:convergence}) recomputes all three error targets on the same four-point grid.
+Each result uses its own SNR grid. The genie-CSI main result uses four points from $-6.75$ to $-6.0$\,dB. The 300-error genie run uses seven points from $-7.0$ to $-5.5$\,dB. The LS-nn adaptive run uses six points from $-6.75$ to $-5.5$\,dB in 0.25\,dB steps. The convergence study (Fig.~\ref{fig:error_target}) recomputes all three error targets on the same four-point grid.
