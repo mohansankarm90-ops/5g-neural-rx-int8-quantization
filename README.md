@@ -12,6 +12,7 @@
 
 <p align="left">
   <img src="figures/chibi_rx.gif" width="76" alt="Animated round chibi mascots" />
+  <sub><strong>Live loop:</strong> Round chibi RF engineer &amp; verification checker (fades &amp; swaps in-place on GitHub). For roaming viewport motion, see <code>docs/index.html</code> when GitHub Pages is enabled.</sub>
 </p>
 
 ## What This Project Is (In Plain English)
@@ -41,15 +42,13 @@ This repository measures that trade-off carefully: **how much extra signal-to-no
 ## Project Requirements
 
 * **Python environment:** Python 3.10+ with a virtual environment (`.venv`), plus `numpy`, `matplotlib`, `onnxruntime`, and `pillow`.
-* **Repository data &amp; models:** `neural_rx.onnx` (FP32) and the static INT8 QDQ graph, `tables/` outputs, and `reproducibility/MANIFEST_SHA256.txt`.
-* **Visual &amp; demo assets:** `figures/chibi_rx.gif`, `figures/chibi_rx.png`, `figures/chibi_check.png`, `make_chibi_gif.py`, `docs/index.html`, and the six `fig_*.png` / `fig_*.pdf` files.
+* **Repository data &amp; models:** `neural_rx.onnx` (FP32) and the static INT8 QDQ graph (`neural_rx_static_int8_sionna.onnx` / `neural_rx_static_int8_clean.onnx`), CSV/log outputs, and SHA-256 hash manifests.
+* **Visual &amp; demo assets:** `figures/chibi_rx.gif`, `figures/chibi_rx.png`, `figures/chibi_check.png`, `make_chibi_gif.py`, `figure_extras.py`, `docs/index.html`, and the six `fig_*.png` / `fig_*.pdf` files.
 * **LaTeX / Overleaf build (optional):** `pdflatex` (TeX Live or MiKTeX), `refs.bib`, and the **Acta Polytechnica** class file (`actapoly.cls`) in the project or search path.
 
 ---
 
 ## Visual Overview (Plots, Flowcharts &amp; Mind Maps)
-
-## Visual Overview (Plots, Flowcharts & Mind Maps)
 
 ### Study Mind Map
 Connects the 0.36 dB question, method, results, gates, limits, and hashes.
@@ -80,6 +79,9 @@ Single-stage float restorations overlapping the baseline confidence interval.
 100-, 300-, and 400-error targets tightening intervals (`0.357–0.375` dB).
 
 <img src="figures/fig4_convergence.png" width="520" alt="Convergence plot" />
+
+---
+
 ## Headline Findings
 
 | Condition | FP32 @ 10% | INT8 @ 10% | Shift (dB) | 95% Interval (dB) | Method |
@@ -113,12 +115,19 @@ Single-stage float restorations overlapping the baseline confidence interval.
   pip install numpy matplotlib onnxruntime pillow
   python figure_extras.py
   python make_chibi_gif.py
-  sha256sum -c reproducibility/MANIFEST_SHA256.txt
   ```
+
+---
+
+## Attribution, Acknowledgements &amp; AI Disclosure
+
+* **Model &amp; ecosystem provenance:** Evaluates static INT8 post-training quantisation on a released 5G NR neural PUSCH receiver checkpoint (`neural_rx.onnx`) using interfaces and conventions associated with the NVIDIA neural receiver and Sionna ecosystem. This is an independent study — not an official NVIDIA repository, endorsement, or GPU/edge hardware benchmark (timing figures here are single-core CPU runs on one host). Verify NVIDIA 6G Developer Program terms before redistributing ONNX files.
+* **Acknowledgements:** Thanks to the authors and maintainers of the released 5G neural receiver checkpoints, Sionna simulation conventions, and works cited in `refs.bib`. Add any institutional support, advisor credit, or compute grants only if actually received.
+* **AI-assistance disclosure:** Large language models (including Claude and Gemini) assisted with drafting, editing, formatting, and helper plotting scripts. All simulation runs, ONNX evaluations, ablation gates, numerical checks, checksums, and claims were independently verified by the author.
 
 ---
 
 ## Limitations, Provenance &amp; Citation
 
 * **Scope:** Single released receiver, QPSK, 1 x 4 SIMO, hand-built LDPC code, approximate bootstrap CIs, single-host CPU timing, and no redistributed training datasets.
-* **Author &amp; license:** MohanaSankar M (`mohanasankar.official@gmail.com`) · Preprint materials under **CC-BY-4.0** · AI-assisted editing verified by the author · Verify NVIDIA 6G Developer Program terms before redistributing ONNX files · Release `v1.0-preprint` (`f0b200b`); add Zenodo DOI once published.
+* **Author &amp; license:** MohanaSankar M (`mohanasankar.official@gmail.com`) · Preprint materials under **CC-BY-4.0** · Release `v1.0-preprint` (`f0b200b`); add Zenodo DOI once published.
