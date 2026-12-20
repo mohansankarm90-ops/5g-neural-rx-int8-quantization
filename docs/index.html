@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8fafc">
+  <title>Roaming RX Mascot</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      background: radial-gradient(circle at 50% 42%, #ffffff 0, #f8fafc 58%, #e2e8f0 100%);
+      color: #334155;
+    }
+    .intro {
+      position: fixed; z-index: 1; top: 1.25rem; left: 1.25rem;
+      max-width: min(28rem, calc(100vw - 2.5rem)); padding: .8rem 1rem;
+      border: 1px solid #cbd5e1; border-radius: 1rem;
+      background: rgb(255 255 255 / 82%); backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgb(15 23 42 / 8%);
+    }
+    .intro strong { display: block; color: #1e293b; font-size: .95rem; }
+    .intro span { display: block; margin-top: .2rem; font-size: .8rem; }
+    #mascot {
+      position: fixed; z-index: 2; left: 0; top: 0;
+      width: clamp(76px, 11vw, 132px); height: auto; aspect-ratio: 1;
+      object-fit: contain; border-radius: 50%;
+      filter: drop-shadow(0 8px 14px rgb(15 23 42 / 18%));
+      opacity: 0; pointer-events: none; will-change: left, top, opacity, transform;
+      transition: left 1.8s cubic-bezier(.2,.75,.25,1),
+                  top 1.8s cubic-bezier(.2,.75,.25,1),
+                  opacity .65s ease, transform 1.8s cubic-bezier(.2,.75,.25,1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #mascot { transition: opacity .2s linear; }
+    }
+  </style>
+</head>
+<body>
+  <div class="intro">
+    <strong>5G Neural RX — roaming mascot</strong>
+    <span>Decorative demo. The mascot fades out, relocates, and fades back in.</span>
+  </div>
+  <img id="mascot" src="../figures/chibi_rx.png" alt="Chibi wireless receiver mascot">
+
+  <script>
+    (() => {
+      const mascot = document.getElementById('mascot');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const margin = 18;
+      let timer;
+
+      function randomPosition() {
+        const w = mascot.getBoundingClientRect().width || 104;
+        const h = mascot.getBoundingClientRect().height || w;
+        const maxX = Math.max(margin, window.innerWidth - w - margin);
+        const maxY = Math.max(margin, window.innerHeight - h - margin);
+        return {
+          x: margin + Math.random() * (maxX - margin),
+          y: margin + Math.random() * (maxY - margin)
+        };
+      }
+
+      function appearAt(position) {
+        mascot.style.left = `${position.x}px`;
+        mascot.style.top = `${position.y}px`;
+        mascot.style.transform = 'translateY(-8px) scale(.96)';
+        requestAnimationFrame(() => {
+          mascot.style.opacity = '1';
+          mascot.style.transform = 'translateY(0) scale(1)';
+        });
+      }
+
+      function roam() {
+        mascot.style.opacity = '0';
+        mascot.style.transform = 'translateY(5px) scale(.94)';
+        window.setTimeout(() => {
+          appearAt(randomPosition());
+          timer = window.setTimeout(roam, 3200 + Math.random() * 1800);
+        }, reducedMotion.matches ? 250 : 850);
+      }
+
+      function start() {
+        clearTimeout(timer);
+        appearAt(randomPosition());
+        timer = window.setTimeout(roam, 2600);
+      }
+
+      window.addEventListener('resize', () => {
+        const p = randomPosition();
+        mascot.style.left = `${p.x}px`;
+        mascot.style.top = `${p.y}px`;
+      });
+      start();
+    })();
+  </script>
+</body>
+</html>
