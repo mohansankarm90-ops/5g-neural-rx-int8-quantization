@@ -12,7 +12,6 @@
 
 <p align="left">
   <img src="figures/chibi_rx.gif" width="76" alt="Animated round chibi mascots" />
-  <sub><strong>Live loop:</strong> Round chibi RF engineer &amp; verification checker (fades &amp; swaps in-place on GitHub). For roaming viewport motion, see <code>docs/index.html</code> when GitHub Pages is enabled.</sub>
 </p>
 
 ## What This Project Is (In Plain English)
