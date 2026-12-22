@@ -15,7 +15,9 @@
 </p>
 
 ## What This Project Is (In Plain English)
-**Archived Version DOI:** `10.5281/zenodo.25455584` (concept DOI: `10.5281/zenodo.25455583`) 
+ 
+**Archived Version DOI:** `10.5281/zenodo.25455584` (conceptDOI:`10.5281/zenodo.25455583`) 
+
 Modern 5G base stations can use a **neural receiver** — one AI model that reads a received wireless slot and outputs soft bit scores (LLRs) for decoding. Shrinking that model from **FP32** (full 32-bit floats) to **INT8** (static quantise-dequantise / QDQ ONNX graph) cuts file size by **39.6%** (`400,704` bytes vs. `663,830` bytes) without retraining, but it can slightly hurt reception quality.
 
 This repository measures that trade-off carefully: **how much extra signal-to-noise ratio (SNR) does INT8 need to hit a 10% block error rate (BLER)?** Across both channel-estimation setups, the shift is about **0.36 dB**, and restoring any single processing stage back to floating point only trims `0.009–0.034 dB` — so no single component accounts for the shift.
